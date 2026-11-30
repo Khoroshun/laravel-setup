@@ -2,7 +2,7 @@ services:
     nginx:
       env_file:
         - .env
-      image: mobidevpublisher/nginx:1.24
+      image: mobidevpublisher/nginx:1.21.3
       restart: on-failure
       environment:
           NGINX_PREDEFINED_TEMPLATE: "laravel.conf.template"
@@ -26,8 +26,6 @@ services:
     redis:
       image: redis:7.4-alpine
       restart: always
-      ports:
-        - "6379:6379"
       volumes:
         - "redisdata:/data"
       networks:
@@ -37,7 +35,7 @@ services:
       env_file:
         - .env
       working_dir: /var/www/app/
-      image: mobidevpublisher/php:8.4
+      image: mobidevpublisher/php:8.3
       restart: on-failure
       environment:
         PHP_ENABLED_EXTENSIONS: "amqp apcu sodium redis zip pdo_pgsql gd gmp"
@@ -50,13 +48,11 @@ services:
         PHP_SHORT_OPEN_TAG: "On"
         PHP_DISPLAY_ERRORS: "On"
         PHP_DISPLAY_STARTUP_ERRORS: "On"
+
       volumes:
-        - ".:/var/www/app/"
-      depends_on:
-        - postgres
-        - redis
+          - ".:/var/www/app/"
       networks:
-        - local
+          - local
 
     websocket:
       env_file:
@@ -143,57 +139,33 @@ services:
     postgres:
       env_file:
         - .env
-      image: postgres:16-alpine
+      image: postgres:13.2
       restart: on-failure
       environment:
           POSTGRES_USER: ${POSTGRES_USER}
           POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
           POSTGRES_DB: ${POSTGRES_DB}
-      ports:
-        - "5432:5432"
       volumes:
           - "laraveldbdata:/var/lib/postgresql/data"
       networks:
           - local
-
     adminer:
       image: adminer:4.8.1
       restart: always
       environment:
           ADMINER_DESIGN: nette
       ports:
-          - "8084:8080"
-      depends_on:
-          - postgres
+          - 8084:8080
       networks:
           - local
-
-    mailpit:
-      image: axllent/mailpit:latest
-      restart: on-failure
-      ports:
-        - "1025:1025"
-        - "8025:8025"
-      networks:
-        - local
-
-    node:
-      image: node:22-alpine
-      restart: on-failure
-      working_dir: /var/www/app
-      volumes:
-        - ".:/var/www/app"
-      ports:
-        - "5173:5173"
-      command: sh -c "npm install && npm run dev -- --host"
-      networks:
-        - local
 
 networks:
     local:
       name: local
 
 volumes:
+    appdata:
+        driver: local
     laraveldbdata:
         driver: local
     redisdata:
